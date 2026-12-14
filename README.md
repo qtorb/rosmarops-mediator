@@ -58,7 +58,13 @@ python3 custom_components/rosmarops_witness/verify.py <config>/rosmarops_witness
 
 It reports whether every record matches its hash and links to the one before, and where the kept part starts. Exit code 0 means nothing is wrong.
 
-A chain on its own proves order, not that nobody rewrote it: someone with access to Home Assistant's disk could rewrite the whole chain consistently. The outside witness (below) is what makes a rewrite visible.
+With the witness on, add the receipts, the witness public keys (published at `https://rosmarops.com/.well-known/rosmarops-witness-keys.json`) and, if you downloaded them, the heads the app holds:
+
+```
+python3 verify.py <chain> --receipts receipts.jsonl --keys rosmarops-witness-keys.json --heads heads.json
+```
+
+It then also says which receipts check out, which heads differ from the local record, and the latest time the app gives. The `rosmarops_witness.verify` action does the same inside Home Assistant, asking the app for its heads.
 
 ## What it does not record
 
@@ -76,9 +82,29 @@ If the outside witness is not running, the record proves the order of what happe
 - **Delete the integration:** removes its Home Assistant user, and with it its token, and all agent keys and tokens. The chain stays on disk: it is your evidence.
 - **Delete the record:** Configure › *Delete the local record*. Cannot be undone.
 
+## The outside witness
+
+A chain on its own proves order. Someone with access to Home Assistant's disk could rewrite it consistently, so it would still check out. The outside witness makes that visible.
+
+Every 10 seconds, and at once when the mediator starts or stops, it sends to `https://app.rosmarops.com` (format `witness.v1`):
+- a random installation id;
+- the latest sequence number;
+- the chain head (a 64-character hash);
+- the kind (`start`, `seal` or `mcp`);
+- the mediator's time.
+
+Nothing else: no tools, entities, agents or addresses. Each send is signed with a key this installation generates and never sends; the app keeps only its public half, so nobody else can write or delete heads for this installation.
+
+The app answers with a receipt signed with the RosmarOps witness key, with the time it received the head. Receipts are kept in `<config>/rosmarops_witness/receipts.jsonl`: every one for a new record, and one per hour while nothing changes.
+
+- If the witness cannot be reached, the mediator keeps working; after 30 minutes Home Assistant shows a repair.
+- If the witness holds a different head for the same record, Home Assistant shows an error repair: the local record was changed after the witness saw it.
+- *Delete the local record* also asks the app to delete this installation's heads.
+
+**Status:** the sender is built and tested against a stand-in for the app, and it is off (`WITNESS_ENABLED` in `const.py`) until the app side is live. Without it, the record proves order, not that nobody rewrote it.
+
 ## Not yet in this build
 
-- **The outside witness** (`witness.v1`): every 10 seconds the mediator will send the latest sequence number and chain head, never any content, to `app.rosmarops.com`, and keep the signed receipt. `verify` will then compare the chain with those receipts. The contract is written; the sender comes when the app side exists.
 - Home Assistant remote access (Home Assistant Cloud) has not been measured yet.
 - Read-only access: Home Assistant's `/api/mcp/assist` ignores the MCP Server integration's read-only option, so agents through the mediator can act, not only read.
 - Home Assistant served over HTTPS directly (without a proxy) is not tested.

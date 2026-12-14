@@ -30,7 +30,7 @@ Estas son las reglas de la especificación (qtorb/rosmarops-vigil, `docs/researc
 7. **Rutas permitidas** (firmado por Albert el 14-12): la única ruta que el mediador reenvía es `/api/mcp/assist`. Lo que el agente pida fuera de la ruta del mediador lo rechaza Home Assistant y queda en el registro de Home Assistant, no en el del mediador. La página pública lo dice.
 8. **Falla cerrado:** si el mediador se para, el agente no puede llegar al servidor, porque no tiene ni token ni ruta (CTO-87 H6). Si no puede escribir en la cadena, no reenvía la llamada. El testigo ve el silencio.
 9. **Desactivar y borrar:**
-   - Desactivar revoca el token del usuario «Agent» en Home Assistant y las claves de los agentes.
+   - Desactivar revoca el token del usuario «AI agent (via RosmarOps)» en Home Assistant y las claves de los agentes.
    - «Borrar» quita la cadena local y pide a app.rosmarops.com que borre las cabezas de esa instalación.
 10. **Verificable:** la orden `verify` compara la cadena local con las cabezas y los recibos de la app, y comprueba la firma con la clave pública publicada. Dice qué falta, qué no coincide y qué hora da la app.
 11. **Límite de intentos:** el mediador limita por su cuenta los intentos con una clave falsa. Lo necesita porque, como integración, Home Assistant no los ve (F4.5). Cifra firmada: 10 credenciales fallidas desde una misma dirección en 10 minutos bloquean los siguientes intentos fallidos de esa dirección hasta que acaba la ventana, con HTTP 429 y `Retry-After`. Una credencial válida siempre pasa.
@@ -39,9 +39,9 @@ Estas son las reglas de la especificación (qtorb/rosmarops-vigil, `docs/researc
 ## Cómo se construye aquí
 
 - **Python, como integración de Home Assistant.** Sin dependencias fuera de Home Assistant core y la librería estándar: `manifest.json` lleva `"requirements": []`. Cualquier dependencia necesita la aprobación de Albert.
-- **Módulos puros sin Home Assistant** (`chain.py`, `auth.py`, `limiter.py`, `mcp.py`, `verify.py`), con tests unitarios en `tests/` (`python3 -m pytest tests`). `verify.py` solo usa la librería estándar, para que cualquiera lo ejecute sobre una copia de la cadena.
+- **Módulos puros sin Home Assistant** (`chain.py`, `auth.py`, `limiter.py`, `mcp.py`, `verify.py`, `witness.py`), con tests unitarios en `tests/` (`python3 -m pytest tests`). `verify.py` solo usa la librería estándar, para que cualquiera lo ejecute sobre una copia de la cadena.
 - **Textos de cara a las personas:** en inglés, desde un catálogo (`translations/en.json` para Home Assistant, `messages/en.json` para la página de inicio de sesión). El texto final es del advisor; nunca se escribe ni se cambia copy visible sin él.
-- **La red:** la integración solo habla con Home Assistant por la dirección local (127.0.0.1) y, cuando esté firmado, con `app.rosmarops.com` en `witness.v1`. Ninguna otra salida.
+- **La red:** la integración solo habla con Home Assistant por la dirección local (127.0.0.1) y con `https://app.rosmarops.com` en `witness.v1` (host fijo en `witness.py`, verificación TLS estándar, sin redirecciones). Ninguna otra salida. El envío está apagado (`WITNESS_ENABLED = False` en `const.py`) hasta que la parte de la app (BA-135) esté en marcha; encenderlo es un cambio revisado, no un ajuste.
 - **Documentación para personas** (Albert, 18-11-2026): todo lo que cambia lo que hace el mediador se documenta en `README.md`, en inglés, en el mismo PR.
 
 ## PARA y pregunta a Albert antes de

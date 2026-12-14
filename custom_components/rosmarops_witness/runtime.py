@@ -16,11 +16,7 @@ from .auth import Auth
 from .chain import Chain
 from .const import MAX_FAILS, STORE_KEY, STORE_VERSION, WINDOW_SECONDS
 from .limiter import Limiter
-
-# What the witness sees of a record's kind (rule 6): start, seal, or mcp for
-# everything else. The local chain keeps the finer kind.
-WITNESS_KINDS = {"start": "start", "seal": "seal"}
-
+from .witness import InstallKey
 
 def now_ms() -> int:
     return int(time.time() * 1000)
@@ -31,10 +27,17 @@ class Runtime:
         self.hass, self.folder, self.store = hass, folder, store
         self.install_id: str = data["install_id"]
         self.salt: str = data["salt"]
+        # Witness state: this installation's signing key (generated here, never
+        # sent), whether the app already knows its public key, and a deletion
+        # the app has not confirmed yet.
+        self.install_key = InstallKey(data.get("install_key"))
+        self.witness_known: bool = data.get("witness_known", False)
+        self.witness_delete_pending: bool = data.get("witness_delete_pending", False)
         self.auth = Auth(data.get("auth"))
         self.limiter = Limiter(MAX_FAILS, WINDOW_SECONDS)
         self.chain: Chain | None = None
         self.lock = asyncio.Lock()
+        self.sender = None             # the witness sender, when it is on
         self.refresh_token = None      # Home Assistant refresh token of the mediator's user
         self._access: tuple[str, float] | None = None
         self._refused_logged: dict[str, float] = {}
@@ -47,11 +50,16 @@ class Runtime:
             data = {"install_id": secrets.token_hex(16), "salt": secrets.token_hex(16), "auth": {}}
             await store.async_save(data)
         rt = cls(hass, folder, store, data)
+        if "install_key" not in data:
+            await rt.save()
         rt.chain = await hass.async_add_executor_job(Chain, folder / "chain")
         return rt
 
     async def save(self) -> None:
         await self.store.async_save({"install_id": self.install_id, "salt": self.salt,
+                                     "install_key": self.install_key.private_b64u(),
+                                     "witness_known": self.witness_known,
+                                     "witness_delete_pending": self.witness_delete_pending,
                                      "auth": self.auth.dump()})
 
     def salted(self, value: str) -> str:

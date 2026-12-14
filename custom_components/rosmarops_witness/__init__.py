@@ -33,9 +33,11 @@ from homeassistant.helpers.storage import Store
 
 from . import verify as verify_mod
 from .chain import ChainError
-from .const import DOMAIN, RETENTION_DAYS, STORE_KEY, STORE_VERSION, SYSTEM_USER_NAME
+from .const import DOMAIN, RETENTION_DAYS, WITNESS_ENABLED, STORE_KEY, STORE_VERSION, SYSTEM_USER_NAME
 from .runtime import Runtime, now_ms
+from .sender import KEYS_FILE, Sender
 from .views import ALL_VIEWS
+from .witness import BEAT_SECONDS
 
 VIEWS_KEY = f"{DOMAIN}_views"
 
@@ -76,6 +78,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await rt.record("start", engine="0.1.0")
     hass.data[DOMAIN] = rt
+    rt.sender = await Sender.create(hass, rt) if WITNESS_ENABLED else None
+    if rt.sender:
+        hass.async_create_background_task(rt.sender.tick(), f"{DOMAIN} witness start")
+        entry.async_on_unload(async_track_time_interval(
+            hass, rt.sender.tick, dt.timedelta(seconds=BEAT_SECONDS), cancel_on_shutdown=True))
     if not hass.data.get(VIEWS_KEY):
         for view in ALL_VIEWS:
             hass.http.register_view(view())
@@ -89,8 +96,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(async_track_time_interval(hass, _prune, dt.timedelta(hours=6)))
 
     async def _verify(call: ServiceCall) -> ServiceResponse:
-        summary, _ = await hass.async_add_executor_job(verify_mod.check_chain, rt.chain.dir)
-        return {"ok": not summary["problems"], "install_id": rt.install_id, "chain": summary}
+        summary, hashes = await hass.async_add_executor_job(verify_mod.check_chain, rt.chain.dir)
+        out = {"install_id": rt.install_id, "chain": summary, "witness": "off"}
+        ok = not summary["problems"]
+        receipts = rt.folder / "receipts.jsonl"
+        if await hass.async_add_executor_job(receipts.exists):
+            r = await hass.async_add_executor_job(
+                verify_mod.check_receipts, receipts, KEYS_FILE, rt.install_id, hashes)
+            out["receipts"] = r
+            ok = ok and not r["problems"]
+        if rt.sender:
+            heads = await rt.sender.heads()
+            if heads is None:
+                out["witness"] = "unreachable"
+            else:
+                tmp = {"heads": heads["heads"]}
+                out["heads"] = verify_mod.compare_heads(tmp, hashes)
+                out["heads"]["last_beat_at"] = heads["last_beat_at"]
+                out["witness"] = "reached"
+                ok = ok and not out["heads"]["differ"] and not out["heads"]["missing_locally"]
+        out["ok"] = ok
+        return out
 
     hass.services.async_register(DOMAIN, "verify", _verify, supports_response=SupportsResponse.ONLY)
     return True
@@ -104,6 +130,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await rt.record("seal")
         except ChainError:
             pass
+        if getattr(rt, "sender", None):
+            await rt.sender.tick(timeout=5)
     return True
 
 

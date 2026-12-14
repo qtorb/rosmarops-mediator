@@ -85,6 +85,13 @@ class WitnessOptionsFlow(config_entries.OptionsFlow):
                 rt = self._rt()
                 async with rt.lock:
                     await self.hass.async_add_executor_job(rt.chain.delete_all)
+                    await self.hass.async_add_executor_job(
+                        lambda: (rt.folder / "receipts.jsonl").unlink(missing_ok=True))
+                if rt.witness_known:
+                    # Rule 9: the app deletes this installation's heads too.
+                    # The sender asks before it sends anything new.
+                    rt.witness_delete_pending = True
+                    await rt.save()
                 await rt.record("start", engine="0.1.0", after="deleted")
             return self.async_create_entry(data=dict(self.config_entry.options))
         return self.async_show_form(step_id="delete_chain", data_schema=vol.Schema({

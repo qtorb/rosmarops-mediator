@@ -1,0 +1,4 @@
+{
+  "_note": "The witness public keys. Filled when app.rosmarops.com generates its key (BA-135); also published at https://rosmarops.com/.well-known/rosmarops-witness-keys.json.",
+  "keys": []
+}
