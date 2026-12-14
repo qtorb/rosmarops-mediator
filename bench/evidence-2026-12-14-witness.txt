@@ -1,0 +1,27 @@
+RosmarOps Witness, witness sender, CTO-87 bench, 14-12-2026
+Test Home Assistant 2026.12.2; app_stub.py as app.rosmarops.com (TEST witness key,
+bench CA); bench copy with WITNESS_ENABLED = True. No real accounts, no internet.
+
+== witness_e2e.py ==
+[ok] the installation introduced itself: id d620e781…
+[ok] only the rule 6 fields leave: [('head', 'install_id', 'install_key', 'kind', 'mediator_time', 'seq', 'sig', 'v'), ('head', 'install_id', 'kind', 'mediator_time', 'seq', 'sig', 'v')]
+[ok] the witness follows the chain within a beat: witness 14, local 14
+[ok] beats arrive with no new rows
+[ok] verify: chain, receipts and the app's heads: 2 receipts good, app time 1797244045250, 2 heads at the app
+[ok] rewritten copy: the chain alone looks fine
+[ok] rewritten copy: the witness shows it: 1 heads differ from seq 14
+[ok] witness down: calls still work: calls ok
+[ok] witness back: the sender introduces itself again and catches up: witness 25, local 25
+[ok] reload: seal then start reach the witness: ['seal', 'start']
+[ok] delete: the app forgot the old heads, the new chain starts at 1: 3 heads before, 1 after, first seq 1
+[ok] verify after delete: 1 records
+
+== e2e.py again, with the sender on ==
+all 7 steps ok (verify: 39 records, problems [])
+
+== notes ==
+- The witness sees one head per beat (10 s), not every record: a head commits to
+  every record before it, so a rewrite of any earlier record changes it.
+  A rewrite within the last 10 s before a beat is not witnessed.
+- An earlier run printed "Detected blocking call" for reading witness_keys.json
+  in the event loop; the files are now read in the executor. 0 warnings after.

@@ -71,6 +71,22 @@
     "chain_broken": {
       "title": "RosmarOps Witness stopped: the local record does not check out",
       "description": "The mediator did not start and is not forwarding any call. Detail: {detail}"
+    },
+    "witness_unreachable": {
+      "title": "The witness has not been reached for 30 minutes",
+      "description": "The mediator keeps working and keeps its local record. The witness at app.rosmarops.com has not answered since then, so this time is not witnessed."
+    },
+    "witness_fork": {
+      "title": "The witness holds a different record",
+      "description": "For record {seq}, app.rosmarops.com holds a different chain head than this Home Assistant. The local record was changed after the witness saw it, or another installation uses this one's identity. Run Verify."
+    },
+    "witness_behind": {
+      "title": "The witness is ahead of the local record",
+      "description": "app.rosmarops.com already holds records up to {latest}, beyond the local record. The local record was cut or restored from an older copy. Run Verify."
+    },
+    "witness_receipt": {
+      "title": "A witness receipt does not check out",
+      "description": "Problem: {detail}. It is kept so Verify can show it."
     }
   },
   "services": {

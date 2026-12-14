@@ -207,8 +207,11 @@ def check_receipts(path: Path, keys_path: Path, install_id: str | None, hashes: 
 
 
 def check_heads(path: Path, hashes: dict) -> dict:
-    heads = json.loads(Path(path).read_text()).get("heads", [])
-    app = {h["seq"]: h["head"] for h in heads}
+    return compare_heads(json.loads(Path(path).read_text()), hashes)
+
+
+def compare_heads(data: dict, hashes: dict) -> dict:
+    app = {h["seq"]: h["head"] for h in data.get("heads", [])}
     kept = set(hashes)
     lo = min(kept) if kept else 0
     return {
