@@ -101,7 +101,7 @@ The app answers with a receipt signed with the RosmarOps witness key, with the t
 - If the witness holds a different head for the same record, Home Assistant shows an error repair: the local record was changed after the witness saw it.
 - *Delete the local record* also asks the app to delete this installation's heads.
 
-**Status:** the sender is built and tested against a stand-in for the app, and it is off (`WITNESS_ENABLED` in `const.py`) until the app side is live. Without it, the record proves order, not that nobody rewrote it.
+**Status:** on. The witness key is `93437f89897da9b9` (Ed25519), shipped in `witness_keys.json` and served by the app at `https://app.rosmarops.com/api/v1/witness/keys`. `bench/live_check.py` checks the contract against the real app with a throwaway installation that it deletes at the end.
 
 ## Not yet in this build
 

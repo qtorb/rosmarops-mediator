@@ -1,0 +1,29 @@
+RosmarOps Witness, witness.v1 against the real app.rosmarops.com, 14-12-2026
+bench/live_check.py, from the CTO's workspace (through its HTTPS proxy), with the
+integration's own witness.py, verify.py and witness_keys.json. A throwaway test
+installation with a fresh key; deleted at the end. Nothing from Home Assistant or
+any agent was sent.
+
+test installation 9920abb9… (deleted at the end)
+[ok] the app serves the key shipped in witness_keys.json: 93437f89897da9b9
+[ok] first send without the installation key is refused: 401
+[ok] start: receipt signed with the published key: HTTP 200
+[ok] beat: same head, fresh receipt: HTTP 200
+[ok] new records: one head commits to all of them: seq 4
+[ok] a different head for the same sequence is a fork: {'error': 'fork'}
+[ok] an older sequence is refused as behind: {'error': 'behind', 'latest_seq': 4}
+[ok] a bad signature is refused: 401
+[ok] another key cannot take over this installation: 401
+[ok] list: the app holds one row per new head, beats are not rows: seqs [1, 4, 5]
+[ok] a stale list request is refused: 401
+[ok] verify: chain, receipts and heads agree: 3 receipts good, app time 1797248898400
+[ok] delete: the app removes the test installation: {'deleted': 3}
+[ok] after delete the app no longer knows it: 404
+
+Not covered here:
+- the attempt limits of the app (§5 of the contract): BA's tests; not hammered on production;
+- the sender running inside Home Assistant against the real app: the bench Home
+  Assistant has no internet. The same code path ran against app_stub.py
+  (evidence-2026-12-14-witness.txt); the bytes it sends are the ones checked here;
+- TLS: the request went through the workspace proxy, so the app's real certificate
+  chain was checked by the proxy, not by this client.

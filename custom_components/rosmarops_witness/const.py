@@ -26,10 +26,9 @@ RETENTION_DAYS = 180
 NAMED_ARGS = ("name", "area", "floor")
 MAX_NAMED_LEN = 128
 
-# The witness (witness.v1 to app.rosmarops.com). Off until the app side is
-# live (BA-135): signed 14-12, without the app on 2-01 the beta goes without
-# the witness. Turning it on is a reviewed change, not a setting.
-WITNESS_ENABLED = False
+# The witness (witness.v1 to app.rosmarops.com). On since the app side went
+# live (BA-135, witness key 93437f89897da9b9, 14-12). Turning it off or on is a reviewed change.
+WITNESS_ENABLED = True
 
 STORE_VERSION = 1
 STORE_KEY = f"{DOMAIN}.state"
