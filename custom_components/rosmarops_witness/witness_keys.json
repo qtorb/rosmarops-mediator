@@ -1,4 +1,12 @@
 {
-  "_note": "The witness public keys. Filled when app.rosmarops.com generates its key (BA-135); also published at https://rosmarops.com/.well-known/rosmarops-witness-keys.json.",
-  "keys": []
+  "_note": "The witness public keys of app.rosmarops.com, also published at https://rosmarops.com/.well-known/rosmarops-witness-keys.json. key_id = first 16 hex of SHA-256 of the 32-byte public key.",
+  "keys": [
+    {
+      "key_id": "93437f89897da9b9",
+      "alg": "Ed25519",
+      "public_key": "QF8yWBywkVSru3pElcSVnDu5wzqZCAkIMYElVMMn93c",
+      "valid_from": 1797248706105,
+      "valid_to": null
+    }
+  ]
 }

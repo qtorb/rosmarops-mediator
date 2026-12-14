@@ -5,6 +5,7 @@ End-to-end checks run in the CTO-87 bench: a test Home Assistant 2026.12.2 with 
 - `e2e.py` (from the bench laptop): set-up, agent key, MCP through the mediator, isolation from the rest of Home Assistant, attempt limit, OAuth sign-in approved in Repairs, verify.
 - `failclosed_latency.py` (from the bench laptop): latency against the direct route, and a call while the chain cannot be written.
 - `witness_e2e.py` (from the bench host): the witness sender against `app_stub.py`.
+- `live_check.py` (anywhere with internet): `witness.v1` against the real app.rosmarops.com, with a throwaway test installation deleted at the end.
 - `app_stub.py`: a stand-in for app.rosmarops.com's `witness.v1`, signing with the TEST key of `contract/witness-v1-vectors.json`.
 
 For the witness checks, and only in the bench:
