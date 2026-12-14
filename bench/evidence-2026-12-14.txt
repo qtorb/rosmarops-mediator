@@ -1,0 +1,53 @@
+RosmarOps Witness, first build, CTO-87 bench, 14-12-2026
+Test Home Assistant 2026.12.2 (demo devices), no real accounts, no internet.
+Clients run from the bench laptop (10.87.0.21). Nothing below is a token, key or password.
+
+== e2e.py (third run, after the two fixes noted at the end) ==
+[ok] entry loaded: loaded
+[ok] agent key created and shown once
+[ok] MCP with the agent key: 28 tools, errors [False, False]
+[ok] key refused by the rest of Home Assistant: [401, 401, 401, 401]
+     (/api/, /api/states, /api/services/lock/unlock, /api/mcp/assist)
+[ok] attempt limit: 10x401 2x429, good key 200, bad again 429
+[ok] OAuth sign-in approved in Home Assistant, then MCP: code on page and in Home Assistant match
+     (official MCP Python SDK 1.30, OAuthClientProvider: discovery, RFC 7591 registration,
+      PKCE S256; the administrator approves in Settings > Repairs)
+[ok] verify (action): 141 records, problems []
+
+== what the chain kept ==
+HassTurnOn was called with name "Kitchen Lights", brightness 80 and a note "BENCH-SECRET-1".
+secret in chain: 0
+brightness in chain: 0
+kinds after three runs: start 4, admin 10, mcp 94, refused 33
+  (refused: 10 bad credentials + 1 rate_limited per run and address; a flood adds no more lines)
+
+== verify.py standalone, on a copy of the chain ==
+standalone verify: True 141
+one record edited (field added, hash not recomputed): False ['hash_mismatch'], exit 1
+
+== latency, 30 calls to homeassistant__GetLiveContext, one session each ==
+direct, Agent user token: median 4.9 ms, p90 5.4 ms
+through the mediator:     median 6.4 ms, p90 7.1 ms
+(two chain records per call, each written and fsynced before going on)
+
+== fail closed: today's chain file replaced by a folder, so no record can be written ==
+call while the chain cannot be written: HTTP 503; light before off, after off
+chain put back: verify True 209 (nothing was half-written)
+
+== deactivate (delete the integration) and set up again ==
+mediator user before: True
+delete entry: 200
+mediator user after: False
+old key after removal: 503
+set up again: create_entry | old key now: 401
+verify after re-setup: True 212 (the chain was kept, and continues)
+
+== two fixes during the run ==
+1. A request with no credential at all from a blocked address got 429. It is the first
+   step of OAuth discovery, not an attempt: it now gets the 401 that points to the sign-in.
+2. The token endpoint checked the block before the code. A valid code now always passes,
+   like a valid key.
+== finding ==
+Home Assistant's /api/mcp/assist ignores the MCP Server integration's "read only" and
+"require admin" options (mcp_server/http.py, read_only=False hard-coded for that route).
+The mediator cannot offer read-only through Home Assistant's own setting.

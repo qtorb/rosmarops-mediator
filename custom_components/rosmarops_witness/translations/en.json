@@ -1,0 +1,82 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "RosmarOps Witness",
+        "description": "Provisional text, final copy from the advisor. The mediator runs inside Home Assistant with all of Home Assistant's permissions, and its code is open. It creates its own non-admin user to talk to Home Assistant's MCP server, and records every MCP message in a local chain."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "RosmarOps Witness is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "RosmarOps Witness",
+        "menu_options": {
+          "add_agent": "Add an agent with a key",
+          "revoke_agent": "Revoke agents",
+          "delete_chain": "Delete the local record"
+        }
+      },
+      "add_agent": {
+        "title": "Add an agent",
+        "data": {
+          "name": "Agent name"
+        }
+      },
+      "show_key": {
+        "title": "Key for {agent}",
+        "description": "Copy this key now. It is shown only once.\n\n`{key}`\n\nUse it as `Authorization: Bearer <key>` for the address /api/rosmarops_witness/mcp."
+      },
+      "revoke_agent": {
+        "title": "Revoke agents",
+        "data": {
+          "agents": "Agents"
+        }
+      },
+      "delete_chain": {
+        "title": "Delete the local record",
+        "description": "This deletes every record of the chain on this Home Assistant. It cannot be undone.",
+        "data": {
+          "confirm": "Delete it"
+        }
+      }
+    },
+    "abort": {
+      "not_running": "RosmarOps Witness is not running.",
+      "no_agents": "There are no agents to revoke."
+    }
+  },
+  "issues": {
+    "approve_agent": {
+      "title": "{agent} asks to use the mediator",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{agent} asks to use the mediator",
+            "description": "Approve only if the agent's sign-in page shows this code: **{code}**",
+            "menu_options": {
+              "approve": "Approve",
+              "deny": "Deny"
+            }
+          }
+        },
+        "abort": {
+          "expired": "This request has expired or was already answered."
+        }
+      }
+    },
+    "chain_broken": {
+      "title": "RosmarOps Witness stopped: the local record does not check out",
+      "description": "The mediator did not start and is not forwarding any call. Detail: {detail}"
+    }
+  },
+  "services": {
+    "verify": {
+      "name": "Verify",
+      "description": "Checks the local record of the mediator."
+    }
+  }
+}

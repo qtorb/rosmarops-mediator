@@ -1,0 +1,8 @@
+{
+  "_note": "Provisional technical wording. The final copy comes from the advisor; keys are stable.",
+  "page_title": "RosmarOps Witness",
+  "authorize_invalid": "This sign-in request is not valid.",
+  "authorize_waiting": "{agent} is asking to use the mediator. Approve it in Home Assistant: Settings, Repairs.",
+  "authorize_compare": "Approve it only if Home Assistant shows this same code.",
+  "authorize_expired": "This sign-in request has expired or was already used. Start again from the agent."
+}
